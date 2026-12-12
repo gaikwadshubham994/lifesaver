@@ -1,11 +1,12 @@
 from django.contrib import messages
 from django.contrib.auth import login
+from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 
 from donors.models import DonorProfile
 from requests_app.models import BloodRequest
 
-from .forms import RegisterForm
+from .forms import DonorProfileForm, RegisterForm
 
 
 def home(request):
@@ -29,3 +30,25 @@ def register(request):
     else:
         form = RegisterForm()
     return render(request, "web/register.html", {"form": form})
+
+
+@login_required
+def profile(request):
+    donor_profile = DonorProfile.objects.filter(user=request.user).first()
+
+    if request.method == "POST":
+        form = DonorProfileForm(request.POST, instance=donor_profile)
+        if form.is_valid():
+            saved = form.save(commit=False)
+            saved.user = request.user
+            saved.save()
+            messages.success(request, "Donor profile saved.")
+            return redirect("profile")
+    else:
+        form = DonorProfileForm(instance=donor_profile)
+
+    return render(
+        request,
+        "web/profile.html",
+        {"form": form, "donor_profile": donor_profile},
+    )

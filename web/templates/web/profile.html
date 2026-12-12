@@ -1,0 +1,65 @@
+{% extends "web/base.html" %}
+
+{% block title %}My Donor Profile - LifeSaver{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h3 class="mb-3 text-danger">My donor profile</h3>
+
+        {% if donor_profile %}
+          {% if donor_profile.can_donate %}
+            <div class="alert alert-success">You are eligible to donate.</div>
+          {% else %}
+            <div class="alert alert-warning">You donated recently. You can donate again after 90 days from your last donation.</div>
+          {% endif %}
+        {% endif %}
+
+        <form method="post">
+          {% csrf_token %}
+          {% for field in form %}
+            <div class="mb-3" id="wrap-{{ field.name }}">
+              {% if field.field.widget.input_type == "checkbox" %}
+                <div class="form-check">
+                  {{ field }}
+                  <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                </div>
+              {% elif field.field.widget.input_type == "radio" %}
+                <label class="form-label d-block fw-semibold">{{ field.label }}</label>
+                {% for radio in field %}
+                  <div class="form-check">
+                    {{ radio.tag }}
+                    <label class="form-check-label" for="{{ radio.id_for_label }}">{{ radio.choice_label }}</label>
+                  </div>
+                {% endfor %}
+              {% else %}
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+              {% endif %}
+              {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+          {% endfor %}
+          <button type="submit" class="btn btn-danger w-100">Save profile</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const lastDonatedBox = document.getElementById("wrap-last_donated");
+  const donatedRadios = document.querySelectorAll('input[name="donated_before"]');
+
+  function toggleLastDonated() {
+    const chosen = document.querySelector('input[name="donated_before"]:checked');
+    lastDonatedBox.style.display = chosen && chosen.value === "yes" ? "" : "none";
+  }
+
+  donatedRadios.forEach(function (radio) {
+    radio.addEventListener("change", toggleLastDonated);
+  });
+  toggleLastDonated();
+</script>
+{% endblock %}
