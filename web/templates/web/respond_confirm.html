@@ -1,0 +1,37 @@
+{% extends "web/base.html" %}
+
+{% block title %}Confirm - LifeSaver{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h3 class="mb-3 text-danger">Confirm you want to help</h3>
+
+        <div class="mb-3">
+          <span class="badge bg-danger fs-6">{{ blood_request.blood_group }}</span>
+          <strong class="ms-2">{{ blood_request.units }} unit{{ blood_request.units|pluralize }}</strong>
+          <span class="text-muted">needed in {{ blood_request.city }}</span>
+          <span class="badge bg-warning text-dark ms-2">{{ blood_request.get_urgency_display }}</span>
+          <p class="text-muted small mb-0 mt-1">Posted by {{ blood_request.requester.username }}</p>
+        </div>
+
+        <div class="alert alert-warning">
+          <strong>Your privacy:</strong> if you confirm, your phone number
+          (<strong>{{ donor_profile.phone }}</strong>) will be shown to
+          <strong>{{ blood_request.requester.username }}</strong> so they can contact you.
+          It is not shown to anyone else.
+        </div>
+
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="confirm" value="yes">
+          <button type="submit" class="btn btn-danger w-100 mb-2">Yes, share my contact</button>
+        </form>
+        <a href="{% url 'request_list' %}" class="btn btn-outline-secondary w-100">No, go back</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

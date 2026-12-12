@@ -18,4 +18,12 @@ urlpatterns = [
     path("profile/", views.profile, name="profile"),
     path("profile/edit/", views.profile_edit, name="profile_edit"),
     path("donors/", views.donor_search, name="donor_search"),
+    path(
+        "donors/<int:pk>/request/",
+        views.contact_request_create,
+        name="contact_request_create",
+    ),
+    path("requests/", views.request_list, name="request_list"),
+    path("requests/new/", views.request_create, name="request_create"),
+    path("requests/<int:pk>/respond/", views.request_respond, name="request_respond"),
 ]

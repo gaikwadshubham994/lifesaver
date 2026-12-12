@@ -5,7 +5,7 @@
 {% block content %}
 <h3 class="text-danger mb-3">Find blood donors</h3>
 
-<form method="get" class="card card-body shadow-sm mb-4">
+<form method="get" class="card card-body shadow-sm mb-3">
   <div class="row g-3 align-items-end">
     <div class="col-md-4">
       <label class="form-label" for="{{ form.blood_group.id_for_label }}">Blood group</label>
@@ -21,22 +21,25 @@
   </div>
 </form>
 
+<div class="alert alert-info">
+  To protect donors' privacy, contact numbers are never shown here.
+  A donor's number is shared only after they accept your request.
+</div>
+
 <p class="text-muted">{{ donors|length }} eligible donor{{ donors|length|pluralize }} found</p>
 
 <div class="row g-3">
   {% for d in donors %}
     <div class="col-md-6 col-lg-4">
       <div class="card shadow-sm h-100">
-        <div class="card-body">
+        <div class="card-body d-flex flex-column">
           <div class="d-flex justify-content-between align-items-center mb-2">
             <h5 class="mb-0">{{ d.user.username }}</h5>
             <span class="badge bg-danger fs-6">{{ d.blood_group }}</span>
           </div>
-          <p class="mb-1"><strong>City:</strong> {{ d.city }}</p>
-          <p class="mb-1"><strong>Phone:</strong> {{ d.phone }}</p>
-          <p class="mb-0 text-muted small">
-            {% if d.last_donated %}Last donated: {{ d.last_donated|date:"d M Y" }}{% else %}First time donor{% endif %}
-          </p>
+          <p class="mb-2"><strong>City:</strong> {{ d.city }}</p>
+          <div class="mb-3"><span class="badge bg-success">Eligible to donate</span></div>
+          <a href="{% url 'contact_request_create' d.pk %}" class="btn btn-outline-danger btn-sm mt-auto">Request this donor</a>
         </div>
       </div>
     </div>

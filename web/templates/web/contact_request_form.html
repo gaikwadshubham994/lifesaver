@@ -1,0 +1,40 @@
+{% extends "web/base.html" %}
+
+{% block title %}Request Donor - LifeSaver{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h3 class="mb-3 text-danger">Request this donor</h3>
+
+        <div class="mb-3">
+          <span class="badge bg-danger fs-6">{{ donor_profile.blood_group }}</span>
+          <strong class="ms-2">{{ donor_profile.user.username }}</strong>
+          <span class="text-muted">from {{ donor_profile.city }}</span>
+        </div>
+
+        <div class="alert alert-info small">
+          <strong>Privacy:</strong> The donor will see your request without your phone number.
+          Your contact details and the donor's contact details are shared
+          <strong>only after the donor accepts</strong>. The request expires in 48 hours.
+        </div>
+
+        <form method="post">
+          {% csrf_token %}
+          {% for field in form %}
+            <div class="mb-3">
+              <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+          {% endfor %}
+          <button type="submit" class="btn btn-danger w-100">Send request</button>
+        </form>
+        <a href="{% url 'donor_search' %}" class="d-block text-center mt-3">Back to search</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

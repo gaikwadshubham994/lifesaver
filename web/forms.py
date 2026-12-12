@@ -7,6 +7,8 @@ from django.contrib.auth.models import User
 
 from donors.models import DonorProfile
 
+from requests_app.models import BloodRequest, ContactRequest
+
 
 class StyledFormMixin:
     def __init__(self, *args, **kwargs):
@@ -92,3 +94,44 @@ class DonorSearchForm(StyledFormMixin, forms.Form):
         max_length=100,
         widget=forms.TextInput(attrs={"placeholder": "City, e.g. Pune"}),
     )
+
+    
+
+class BloodRequestForm(StyledFormMixin, forms.ModelForm):
+    class Meta:
+        model = BloodRequest
+        fields = ("blood_group", "city", "units", "urgency")
+
+    def clean_units(self):
+        units = self.cleaned_data["units"]
+        if not 1 <= units <= 10:
+            raise forms.ValidationError("Units must be between 1 and 10.")
+        return units
+
+
+    
+
+class ContactRequestForm(StyledFormMixin, forms.ModelForm):
+    class Meta:
+        model = ContactRequest
+        fields = ("units", "urgency", "message")
+        widgets = {
+            "message": forms.Textarea(
+                attrs={"rows": 3, "placeholder": "Short note, e.g. hospital name and area"}
+            )
+        }
+
+    def clean_units(self):
+        units = self.cleaned_data["units"]
+        if not 1 <= units <= 10:
+            raise forms.ValidationError("Units must be between 1 and 10.")
+        return units
+
+    def clean_message(self):
+        message = self.cleaned_data.get("message", "").strip()
+        if re.search(r"\d{10}", re.sub(r"[\s\-]", "", message)):
+            raise forms.ValidationError(
+                "Please don't write phone numbers here. Numbers are shared "
+                "automatically after the donor accepts."
+            )
+        return message
