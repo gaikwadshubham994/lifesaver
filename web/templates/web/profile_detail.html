@@ -21,7 +21,10 @@
         {% endif %}
 
         <table class="table table-borderless mb-0">
+          <tr><th class="text-muted">Name</th><td>{{ donor_profile.full_name }}</td></tr>
           <tr><th class="text-muted">Username</th><td>{{ user.username }}</td></tr>
+          <tr><th class="text-muted">Gender</th><td>{{ donor_profile.get_gender_display|default:"Not set" }}</td></tr>
+          <tr><th class="text-muted">Age</th><td>{% if donor_profile.age %}{{ donor_profile.age }} years{% else %}Not set{% endif %}</td></tr>
           <tr><th class="text-muted">Email</th><td>{{ user.email|default:"Not provided" }}</td></tr>
           <tr><th class="text-muted">Phone</th><td>{{ donor_profile.phone }}</td></tr>
           <tr><th class="text-muted">Blood group</th><td><span class="badge bg-danger fs-6">{{ donor_profile.blood_group }}</span></td></tr>
@@ -35,6 +38,10 @@
             <td>{% if donor_profile.is_available %}<span class="badge bg-success">Yes</span>{% else %}<span class="badge bg-secondary">No</span>{% endif %}</td>
           </tr>
         </table>
+
+        <p class="text-muted small mt-3 mb-0">
+          Your phone number is shown only to a person whose request you accept, and never in search results.
+        </p>
       </div>
     </div>
   </div>

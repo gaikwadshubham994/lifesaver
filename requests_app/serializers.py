@@ -23,8 +23,7 @@ class BloodRequestSerializer(serializers.ModelSerializer):
 
 class DonorResponseSerializer(serializers.ModelSerializer):
     donor = serializers.CharField(source="donor.username", read_only=True)
-    donor_phone = serializers.CharField(source="donor.donor_profile.phone", read_only=True)
 
     class Meta:
         model = DonorResponse
-        fields = ("id", "donor", "donor_phone", "message", "created_at")
+        fields = ("id", "donor", "message", "created_at")

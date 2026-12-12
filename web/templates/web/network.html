@@ -1,0 +1,197 @@
+{% extends "web/base.html" %}
+
+{% block title %}My Network - LifeSaver{% endblock %}
+
+{% block content %}
+<h3 class="text-danger mb-3">My Network</h3>
+
+<ul class="nav nav-tabs mb-3">
+  <li class="nav-item">
+    <a class="nav-link {% if tab == 'received' %}active{% endif %}" href="{% url 'incoming_requests' %}">
+      Received
+      {% if received_count %}<span class="badge bg-danger ms-1">{{ received_count }}</span>{% endif %}
+    </a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if tab == 'sent' %}active{% endif %}" href="{% url 'sent_requests' %}">
+      Sent
+      {% if sent_count %}<span class="badge bg-secondary ms-1">{{ sent_count }}</span>{% endif %}
+    </a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if tab == 'connected' %}active{% endif %}" href="{% url 'accepted' %}">
+      Connected
+      {% if connected_count %}<span class="badge bg-success ms-1">{{ connected_count }}</span>{% endif %}
+    </a>
+  </li>
+</ul>
+
+{% if tab == "received" %}
+  <div class="alert alert-info small">
+    These are waiting for your reply. Phone numbers are not shown here.
+    After you accept, they move to the Connected tab.
+  </div>
+
+  <div class="row g-3">
+    {% for c in received %}
+      <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+          <div class="card-body">
+            {% if c.initiated_by == "donor" %}
+              {% with p=c.donor.donor_profile %}
+                <span class="badge bg-primary mb-2">Offers to help</span>
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <h5 class="mb-0"><span class="text-muted fw-normal">From:</span> {{ p.full_name }}</h5>
+                  <span class="badge bg-danger fs-6">{{ p.blood_group }}</span>
+                </div>
+                <p class="mb-1 text-muted">
+                  {{ p.get_gender_display|default:"-" }}{% if p.age %}, {{ p.age }} yrs{% endif %} &middot; {{ p.city }}
+                </p>
+              {% endwith %}
+              <p class="mb-1">Wants to help with your request:
+                <strong>{{ c.blood_request.blood_group }}</strong> in {{ c.blood_request.city }},
+                {{ c.units }} unit{{ c.units|pluralize }}</p>
+            {% else %}
+              <span class="badge bg-warning text-dark mb-2">Needs your help</span>
+              <h5 class="mb-2"><span class="text-muted fw-normal">From:</span> {{ c.requester.get_full_name|default:c.requester.username }}</h5>
+              <p class="mb-1">Needs <strong>{{ c.units }}</strong> unit{{ c.units|pluralize }},
+                urgency {{ c.get_urgency_display }}</p>
+              {% if c.message %}<p class="mb-1"><strong>Note:</strong> {{ c.message }}</p>{% endif %}
+            {% endif %}
+
+            <p class="text-muted small mb-3">Received on {{ c.created_at|date:"d M Y, H:i" }}. Expires in {{ c.expires_at|timeuntil }}.</p>
+
+            <div class="d-flex gap-2">
+              <form method="post" action="{% url 'contact_request_decide' c.pk %}" class="flex-fill">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="accept">
+                <button type="submit" class="btn btn-success btn-sm w-100">Accept</button>
+              </form>
+              <form method="post" action="{% url 'contact_request_decide' c.pk %}" class="flex-fill">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="decline">
+                <button type="submit" class="btn btn-outline-secondary btn-sm w-100">Decline</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% empty %}
+      <div class="col-12">
+        <div class="alert alert-secondary">No pending requests.</div>
+      </div>
+    {% endfor %}
+  </div>
+
+{% elif tab == "sent" %}
+  <div class="alert alert-info small">
+    Requests you sent that are not accepted yet. When someone accepts, they move
+    to the Connected tab. Phone numbers are not shown here.
+  </div>
+
+  <div class="row g-3">
+    {% for c in sent %}
+      <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              {% if c.initiated_by == "requester" %}
+                <span class="badge bg-warning text-dark">You requested this donor</span>
+              {% else %}
+                <span class="badge bg-primary">You offered to help</span>
+              {% endif %}
+
+              {% if c.status == "pending" %}
+                <span class="badge bg-warning text-dark">Pending</span>
+              {% elif c.status == "declined" %}
+                <span class="badge bg-secondary">Declined</span>
+              {% else %}
+                <span class="badge bg-secondary">Expired</span>
+              {% endif %}
+            </div>
+
+            {% if c.initiated_by == "requester" %}
+              {% with p=c.donor.donor_profile %}
+                <h5 class="mb-1">
+                  <span class="text-muted fw-normal">To:</span> {{ p.full_name }}
+                  <span class="badge bg-danger ms-1">{{ p.blood_group }}</span>
+                </h5>
+                <p class="mb-1 text-muted">
+                  {{ p.get_gender_display|default:"-" }}{% if p.age %}, {{ p.age }} yrs{% endif %} &middot; {{ p.city }}
+                </p>
+              {% endwith %}
+              <p class="mb-1"><strong>You asked for:</strong> {{ c.units }} unit{{ c.units|pluralize }}, {{ c.get_urgency_display }}</p>
+            {% else %}
+              <h5 class="mb-1">
+                <span class="text-muted fw-normal">To:</span> {{ c.requester.get_full_name|default:c.requester.username }}
+              </h5>
+              <p class="mb-1"><strong>Your offer is for:</strong>
+                {{ c.blood_request.blood_group }} in {{ c.blood_request.city }}, {{ c.units }} unit{{ c.units|pluralize }}</p>
+            {% endif %}
+
+            <p class="text-muted small mb-2">Sent on {{ c.created_at|date:"d M Y, H:i" }}</p>
+
+            {% if c.status == "pending" %}
+              <div class="text-muted small">Waiting for a reply. Expires in {{ c.expires_at|timeuntil }}.</div>
+            {% elif c.status == "declined" %}
+              <div class="text-muted small">Not available for this request.</div>
+            {% else %}
+              <div class="text-muted small">Expired without a reply. You can send a new one.</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    {% empty %}
+      <div class="col-12">
+        <div class="alert alert-secondary">Nothing pending.</div>
+      </div>
+    {% endfor %}
+  </div>
+
+{% else %}
+  <div class="alert alert-info small">
+    This is the only place where phone numbers are shown. Contact details stay
+    visible for {{ days }} days after accepting.
+  </div>
+
+  <div class="row g-3">
+    {% for c in connected %}
+      <div class="col-md-6">
+        <div class="card shadow-sm h-100 border-success">
+          <div class="card-body">
+            {% if c.requester == user %}
+              {% with p=c.donor.donor_profile %}
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <h5 class="mb-0">{{ p.full_name }}</h5>
+                  <span class="badge bg-danger fs-6">{{ p.blood_group }}</span>
+                </div>
+                <p class="mb-2 text-muted">
+                  Donor &middot; {{ p.get_gender_display|default:"-" }}{% if p.age %}, {{ p.age }} yrs{% endif %} &middot; {{ p.city }}
+                </p>
+              {% endwith %}
+              <div class="alert alert-success mb-2">Call <strong>{{ c.donor_phone }}</strong></div>
+            {% else %}
+              <h5 class="mb-2">{{ c.requester.get_full_name|default:c.requester.username }}</h5>
+              {% if c.blood_request %}
+                <p class="mb-1 text-muted">
+                  Patient: {{ c.blood_request.get_patient_gender_display|default:"-" }}{% if c.blood_request.patient_age %}, {{ c.blood_request.patient_age }} yrs{% endif %}
+                </p>
+                <p class="mb-2">Needs <strong>{{ c.blood_request.blood_group }}</strong> in {{ c.blood_request.city }}</p>
+              {% endif %}
+              <div class="alert alert-success mb-2">Call <strong>{{ c.contact_phone }}</strong></div>
+            {% endif %}
+
+            <p class="mb-1"><strong>Units:</strong> {{ c.units }} &middot; <strong>Urgency:</strong> {{ c.get_urgency_display }}</p>
+            {% if c.message %}<p class="mb-1"><strong>Note:</strong> {{ c.message }}</p>{% endif %}
+            <p class="text-muted small mb-0">Accepted on {{ c.responded_at|date:"d M Y, H:i" }}</p>
+          </div>
+        </div>
+      </div>
+    {% empty %}
+      <div class="col-12">
+        <div class="alert alert-secondary">No connections yet.</div>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

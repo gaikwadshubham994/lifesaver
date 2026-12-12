@@ -1,0 +1,64 @@
+{% extends "web/base.html" %}
+
+{% block title %}My Requests - LifeSaver{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="text-danger mb-0">My blood requests</h3>
+  <a href="{% url 'request_create' %}" class="btn btn-danger">Post a request</a>
+</div>
+
+<div class="alert alert-info small">
+  Donors who confirm they can help appear here with their contact details.
+  Once you close a request, their details are hidden.
+</div>
+
+<div class="row g-3">
+  {% for r in blood_requests %}
+    <div class="col-md-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="badge bg-danger fs-6">{{ r.blood_group }}</span>
+            {% if r.status == "open" %}
+              <span class="badge bg-success">Open</span>
+            {% else %}
+              <span class="badge bg-secondary">Closed</span>
+            {% endif %}
+          </div>
+          <p class="mb-1"><strong>City:</strong> {{ r.city }}</p>
+          <p class="mb-1"><strong>Units needed:</strong> {{ r.units }}</p>
+          <p class="mb-1"><strong>Urgency:</strong> {{ r.get_urgency_display }}</p>
+          <p class="text-muted small mb-3">Posted on {{ r.created_at|date:"d M Y" }}</p>
+
+          {% if r.status == "open" %}
+            <h6>Donors who can help</h6>
+            {% for resp in r.responses.all %}
+              <div class="alert alert-success py-2 mb-2">
+                <strong>{{ resp.donor.donor_profile.full_name|default:resp.donor.username }}</strong>
+                <span class="text-muted">
+                  ({{ resp.donor.donor_profile.get_gender_display|default:"-" }}{% if resp.donor.donor_profile.age %}, {{ resp.donor.donor_profile.age }} yrs{% endif %})
+                </span><br>
+                Contact: <strong>{{ resp.donor.donor_profile.phone }}</strong>
+              </div>
+            {% empty %}
+              <p class="text-muted small">No donor has responded yet.</p>
+            {% endfor %}
+
+            <form method="post" action="{% url 'close_request' r.pk %}" class="mt-3">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline-secondary btn-sm w-100">Close request</button>
+            </form>
+          {% else %}
+            <p class="text-muted small mb-0">Closed. Donor contact details are hidden.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-12">
+      <div class="alert alert-secondary">You have not posted any requests yet.</div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

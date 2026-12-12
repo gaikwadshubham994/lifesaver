@@ -1,0 +1,61 @@
+{% extends "web/base.html" %}
+
+{% block title %}Received - LifeSaver{% endblock %}
+
+{% block content %}
+<h3 class="text-danger mb-3">Received requests</h3>
+
+<div class="alert alert-info small">
+  These are waiting for your reply. Phone numbers are not shown here.
+  After you accept, the request moves to the Accepted page with contact details.
+</div>
+
+<div class="row g-3">
+  {% for c in contact_requests %}
+    <div class="col-md-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          {% if c.initiated_by == "donor" %}
+            {% with p=c.donor.donor_profile %}
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h5 class="mb-0">{{ p.full_name }}</h5>
+                <span class="badge bg-danger fs-6">{{ p.blood_group }}</span>
+              </div>
+              <p class="mb-1 text-muted">
+                {{ p.get_gender_display|default:"-" }}{% if p.age %}, {{ p.age }} yrs{% endif %} &middot; {{ p.city }}
+              </p>
+            {% endwith %}
+            <p class="mb-1">Wants to help with your request:
+              <strong>{{ c.blood_request.blood_group }}</strong> in {{ c.blood_request.city }},
+              {{ c.units }} unit{{ c.units|pluralize }}</p>
+          {% else %}
+            <h5 class="mb-2">{{ c.requester.get_full_name|default:c.requester.username }}</h5>
+            <p class="mb-1">Needs your help: <strong>{{ c.units }}</strong> unit{{ c.units|pluralize }},
+              urgency {{ c.get_urgency_display }}</p>
+            {% if c.message %}<p class="mb-1"><strong>Note:</strong> {{ c.message }}</p>{% endif %}
+          {% endif %}
+
+          <p class="text-muted small mb-3">Received on {{ c.created_at|date:"d M Y, H:i" }}. Expires in {{ c.expires_at|timeuntil }}.</p>
+
+          <div class="d-flex gap-2">
+            <form method="post" action="{% url 'contact_request_decide' c.pk %}" class="flex-fill">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="accept">
+              <button type="submit" class="btn btn-success btn-sm w-100">Accept</button>
+            </form>
+            <form method="post" action="{% url 'contact_request_decide' c.pk %}" class="flex-fill">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="decline">
+              <button type="submit" class="btn btn-outline-secondary btn-sm w-100">Decline</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-12">
+      <div class="alert alert-secondary">No pending requests.</div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

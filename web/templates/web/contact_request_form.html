@@ -11,8 +11,11 @@
 
         <div class="mb-3">
           <span class="badge bg-danger fs-6">{{ donor_profile.blood_group }}</span>
-          <strong class="ms-2">{{ donor_profile.user.username }}</strong>
-          <span class="text-muted">from {{ donor_profile.city }}</span>
+          <strong class="ms-2">{{ donor_profile.full_name }}</strong>
+          <div class="text-muted">
+            {{ donor_profile.get_gender_display|default:"-" }}{% if donor_profile.age %}, {{ donor_profile.age }} yrs{% endif %}
+            &middot; {{ donor_profile.city }}
+          </div>
         </div>
 
         <div class="alert alert-info small">

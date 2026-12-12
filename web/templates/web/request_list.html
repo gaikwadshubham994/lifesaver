@@ -4,8 +4,13 @@
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
-  <h3 class="text-danger mb-0">Open blood requests</h3>
+  <h3 class="text-danger mb-0">Blood requests</h3>
   <a href="{% url 'request_create' %}" class="btn btn-danger">Post a request</a>
+</div>
+
+<div class="alert alert-info small">
+  Contact numbers are not shown here. Click "I can help" to send an offer.
+  Numbers are shared with both sides only after the requester accepts.
 </div>
 
 <div class="row g-3">
@@ -17,15 +22,25 @@
             <span class="badge bg-danger fs-6">{{ r.blood_group }}</span>
             <span class="badge bg-warning text-dark">{{ r.get_urgency_display }}</span>
           </div>
+          <p class="mb-1"><strong>Requested by:</strong> {{ r.requester.get_full_name|default:r.requester.username }}</p>
+          <p class="mb-1 text-muted">Patient: {{ r.get_patient_gender_display|default:"-" }}{% if r.patient_age %}, {{ r.patient_age }} yrs{% endif %}</p>
           <p class="mb-1"><strong>City:</strong> {{ r.city }}</p>
           <p class="mb-1"><strong>Units needed:</strong> {{ r.units }}</p>
-          <p class="mb-3 text-muted small">Posted by {{ r.requester.username }} on {{ r.created_at|date:"d M Y" }}</p>
+          <p class="mb-3 text-muted small">Posted on {{ r.created_at|date:"d M Y" }}</p>
 
           <div class="mt-auto">
             {% if r.requester == user %}
-              <span class="badge bg-secondary">Your request</span>
+              <div class="d-flex justify-content-between align-items-center">
+                <span class="badge bg-secondary">Your request</span>
+                <form method="post" action="{% url 'close_request' r.pk %}" class="mb-0">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-outline-secondary btn-sm">Close</button>
+                </form>
+              </div>
+            {% elif r.pk in already_offered %}
+              <span class="badge bg-warning text-dark">Offer sent</span>
             {% else %}
-              <form method="post" action="{% url 'request_respond' r.pk %}">
+              <form method="post" action="{% url 'request_respond' r.pk %}" class="mb-0">
                 {% csrf_token %}
                 <button type="submit" class="btn btn-outline-danger btn-sm w-100">I can help</button>
               </form>

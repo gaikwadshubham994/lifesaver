@@ -21,6 +21,13 @@ class BloodRequest(models.Model):
     status = models.CharField(max_length=10, choices=STATUS, default="open")
     created_at = models.DateTimeField(auto_now_add=True)
 
+    # Requester's phone. Hidden from everyone until the request is accepted.
+    contact_phone = models.CharField(max_length=10, blank=True, default="")
+    patient_age = models.PositiveSmallIntegerField(null=True, blank=True)
+    patient_gender = models.CharField(
+        max_length=1, choices=DonorProfile.GENDERS, blank=True, default=""
+    )
+
     class Meta:
         ordering = ["-created_at"]
 
@@ -29,6 +36,8 @@ class BloodRequest(models.Model):
 
 
 class DonorResponse(models.Model):
+    """Old model. Not used any more, kept so existing data and migrations stay valid."""
+
     request = models.ForeignKey(
         BloodRequest, on_delete=models.CASCADE, related_name="responses"
     )
@@ -50,8 +59,13 @@ class DonorResponse(models.Model):
 
 
 class ContactRequest(models.Model):
-    """A recipient asks one specific donor for help. Contact details are shared
-    only after the donor accepts."""
+    """One connection between a person who needs blood (requester) and a donor.
+
+    Two ways it starts:
+    - initiated_by="requester": recipient picks a donor in Find Donors.
+    - initiated_by="donor": donor clicks "I can help" on a public BloodRequest.
+    The other person must accept. Phone numbers are shown only after accept.
+    """
 
     URGENCY = BloodRequest.URGENCY
     STATUS = [
@@ -60,6 +74,7 @@ class ContactRequest(models.Model):
         ("declined", "Declined"),
         ("expired", "Expired"),
     ]
+    INITIATORS = [("requester", "Requester"), ("donor", "Donor")]
 
     requester = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -71,9 +86,24 @@ class ContactRequest(models.Model):
         on_delete=models.CASCADE,
         related_name="received_contact_requests",
     )
+    initiated_by = models.CharField(
+        max_length=10, choices=INITIATORS, default="requester"
+    )
+    blood_request = models.ForeignKey(
+        BloodRequest,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="offers",
+    )
     units = models.PositiveIntegerField(default=1)
     urgency = models.CharField(max_length=10, choices=URGENCY, default="medium")
     message = models.CharField(max_length=300, blank=True)
+
+    # contact_phone is the REQUESTER's phone. donor_phone is the donor's phone.
+    contact_phone = models.CharField(max_length=10, blank=True, default="")
+    donor_phone = models.CharField(max_length=10, blank=True, default="")
+
     status = models.CharField(max_length=10, choices=STATUS, default="pending")
     created_at = models.DateTimeField(auto_now_add=True)
     expires_at = models.DateTimeField(editable=False)
@@ -95,8 +125,19 @@ class ContactRequest(models.Model):
         super().save(*args, **kwargs)
 
     @property
+    def sender(self):
+        return self.requester if self.initiated_by == "requester" else self.donor
+
+    @property
+    def receiver(self):
+        return self.donor if self.initiated_by == "requester" else self.requester
+
+    def other_party(self, user):
+        return self.donor if user == self.requester else self.requester
+
+    @property
     def is_expired(self):
         return self.status == "pending" and timezone.now() > self.expires_at
 
     def __str__(self):
-        return f"{self.requester.username} -> {self.donor.username} ({self.status})"
+        return f"{self.requester.username} <-> {self.donor.username} ({self.status})"

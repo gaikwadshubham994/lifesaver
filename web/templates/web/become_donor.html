@@ -1,0 +1,23 @@
+{% extends "web/base.html" %}
+
+{% block title %}Become a donor - LifeSaver{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card shadow-sm">
+      <div class="card-body text-center">
+        <h3 class="text-danger mb-3">You are not a donor yet</h3>
+        <p>You do <strong>not</strong> need to be a donor to find donors or to post a blood request.</p>
+        <p>If you would like to help others, create a donor profile.</p>
+        <div class="alert alert-info text-start small">
+          <strong>Privacy:</strong> your phone number is never shown in search results.
+          It is shared only with a person whose request you accept or respond to.
+        </div>
+        <a href="{% url 'profile_edit' %}" class="btn btn-danger">Become a donor</a>
+        <a href="{% url 'donor_search' %}" class="btn btn-outline-secondary ms-2">I only need a donor</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

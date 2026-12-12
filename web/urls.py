@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from . import views
+from . import network_views, views
 from .forms import LoginForm
 
 urlpatterns = [
@@ -25,5 +25,16 @@ urlpatterns = [
     ),
     path("requests/", views.request_list, name="request_list"),
     path("requests/new/", views.request_create, name="request_create"),
+    path("requests/<int:pk>/close/", views.close_request, name="close_request"),
     path("requests/<int:pk>/respond/", views.request_respond, name="request_respond"),
+    path(
+        "requests/contact/<int:pk>/decide/",
+        views.contact_request_decide,
+        name="contact_request_decide",
+    ),
+    # My Network (3 tabs). The old names are kept so existing links and redirects work.
+    path("network/", network_views.network_received, name="network"),
+    path("network/received/", network_views.network_received, name="incoming_requests"),
+    path("network/sent/", network_views.network_sent, name="sent_requests"),
+    path("network/connected/", network_views.network_connected, name="accepted"),
 ]

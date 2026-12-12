@@ -1,0 +1,52 @@
+{% extends "web/base.html" %}
+
+{% block title %}Accepted - LifeSaver{% endblock %}
+
+{% block content %}
+<h3 class="text-danger mb-3">Accepted</h3>
+
+<div class="alert alert-info small">
+  This is the only page where phone numbers are shown. Contact details stay visible
+  for {{ days }} days after accepting.
+</div>
+
+<div class="row g-3">
+  {% for c in connections %}
+    <div class="col-md-6">
+      <div class="card shadow-sm h-100 border-success">
+        <div class="card-body">
+          {% if c.requester == user %}
+            {% with p=c.donor.donor_profile %}
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <h5 class="mb-0">{{ p.full_name }}</h5>
+                <span class="badge bg-danger fs-6">{{ p.blood_group }}</span>
+              </div>
+              <p class="mb-2 text-muted">
+                Donor &middot; {{ p.get_gender_display|default:"-" }}{% if p.age %}, {{ p.age }} yrs{% endif %} &middot; {{ p.city }}
+              </p>
+            {% endwith %}
+            <div class="alert alert-success mb-2">Call <strong>{{ c.donor_phone }}</strong></div>
+          {% else %}
+            <h5 class="mb-2">{{ c.requester.get_full_name|default:c.requester.username }}</h5>
+            {% if c.blood_request %}
+              <p class="mb-1 text-muted">
+                Patient: {{ c.blood_request.get_patient_gender_display|default:"-" }}{% if c.blood_request.patient_age %}, {{ c.blood_request.patient_age }} yrs{% endif %}
+              </p>
+              <p class="mb-2">Needs <strong>{{ c.blood_request.blood_group }}</strong> in {{ c.blood_request.city }}</p>
+            {% endif %}
+            <div class="alert alert-success mb-2">Call <strong>{{ c.contact_phone }}</strong></div>
+          {% endif %}
+
+          <p class="mb-1"><strong>Units:</strong> {{ c.units }} &middot; <strong>Urgency:</strong> {{ c.get_urgency_display }}</p>
+          {% if c.message %}<p class="mb-1"><strong>Note:</strong> {{ c.message }}</p>{% endif %}
+          <p class="text-muted small mb-0">Accepted on {{ c.responded_at|date:"d M Y, H:i" }}</p>
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-12">
+      <div class="alert alert-secondary">No accepted requests yet.</div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}
