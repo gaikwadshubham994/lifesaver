@@ -79,3 +79,16 @@ class DonorProfileForm(StyledFormMixin, forms.ModelForm):
         if donated_before == "no":
             cleaned["last_donated"] = None
         return cleaned
+
+    
+
+class DonorSearchForm(StyledFormMixin, forms.Form):
+    blood_group = forms.ChoiceField(
+        required=False,
+        choices=[("", "Any blood group")] + DonorProfile.BLOOD_GROUPS,
+    )
+    city = forms.CharField(
+        required=False,
+        max_length=100,
+        widget=forms.TextInput(attrs={"placeholder": "City, e.g. Pune"}),
+    )

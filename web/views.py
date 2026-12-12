@@ -8,7 +8,7 @@ from django.shortcuts import redirect, render
 from donors.models import DonorProfile
 from requests_app.models import BloodRequest
 
-from .forms import DonorProfileForm, RegisterForm
+from .forms import DonorProfileForm, DonorSearchForm, RegisterForm
 
 
 def home(request):
@@ -71,4 +71,30 @@ def profile_edit(request):
         request,
         "web/profile.html",
         {"form": form, "donor_profile": donor_profile},
+    )
+
+
+@login_required
+def donor_search(request):
+    form = DonorSearchForm(request.GET or None)
+    donors = (
+        DonorProfile.objects.select_related("user")
+        .filter(is_available=True)
+        .exclude(user=request.user)
+    )
+
+    if form.is_valid():
+        blood_group = form.cleaned_data["blood_group"]
+        city = form.cleaned_data["city"].strip()
+        if blood_group:
+            donors = donors.filter(blood_group=blood_group)
+        if city:
+            donors = donors.filter(city__iexact=city)
+
+    eligible_donors = [d for d in donors if d.can_donate()]
+
+    return render(
+        request,
+        "web/donor_search.html",
+        {"form": form, "donors": eligible_donors},
     )
