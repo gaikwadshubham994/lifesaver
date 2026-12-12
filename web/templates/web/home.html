@@ -1,0 +1,30 @@
+{% extends "web/base.html" %}
+
+{% block content %}
+<div class="p-5 mb-4 bg-white rounded-3 shadow-sm text-center">
+  <h1 class="display-5 fw-bold text-danger">Donate blood, save lives</h1>
+  <p class="lead">Connect blood donors with people who need blood, quickly.</p>
+  <div class="row mt-4">
+    <div class="col-md-6">
+      <h2 class="text-danger">{{ donor_count }}</h2>
+      <p class="text-muted">Registered donors</p>
+    </div>
+    <div class="col-md-6">
+      <h2 class="text-danger">{{ open_requests }}</h2>
+      <p class="text-muted">Open blood requests</p>
+    </div>
+  </div>
+</div>
+
+<h4>Latest open requests</h4>
+<div class="list-group">
+  {% for r in latest_requests %}
+    <div class="list-group-item d-flex justify-content-between">
+      <span><strong>{{ r.blood_group }}</strong> needed in {{ r.city }} ({{ r.units }} unit{{ r.units|pluralize }})</span>
+      <span class="badge bg-danger">{{ r.get_urgency_display }}</span>
+    </div>
+  {% empty %}
+    <div class="list-group-item text-muted">No open requests right now.</div>
+  {% endfor %}
+</div>
+{% endblock %}

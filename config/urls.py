@@ -11,4 +11,5 @@ urlpatterns = [
     path("api/donors/", include("donors.urls")),
     path("api/requests/", include("requests_app.urls")),
     path("api-auth/", include("rest_framework.urls")),
+    path("", include("web.urls")),
 ]
