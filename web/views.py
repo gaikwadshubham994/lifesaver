@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
@@ -34,6 +36,24 @@ def register(request):
 
 @login_required
 def profile(request):
+    donor_profile = DonorProfile.objects.filter(user=request.user).first()
+    if donor_profile is None:
+        messages.info(request, "Create your donor profile first.")
+        return redirect("profile_edit")
+
+    next_eligible = None
+    if donor_profile.last_donated and not donor_profile.can_donate():
+        next_eligible = donor_profile.last_donated + timedelta(days=90)
+
+    return render(
+        request,
+        "web/profile_detail.html",
+        {"donor_profile": donor_profile, "next_eligible": next_eligible},
+    )
+
+
+@login_required
+def profile_edit(request):
     donor_profile = DonorProfile.objects.filter(user=request.user).first()
 
     if request.method == "POST":
